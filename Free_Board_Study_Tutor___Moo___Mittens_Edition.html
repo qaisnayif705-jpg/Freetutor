@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Free Board Study Tutor — Moo &amp; Mittens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Caveat:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #f4f6fb;
+      --bg-surface: #ffffff;
+      --bg-board: #fdfcf8;
+      --text-primary: #1e293b;
+      --text-muted: #64748b;
+      --border-subtle: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+    }
+
+    .font-display {
+      font-family: 'Baloo 2', cursive, sans-serif;
+    }
+
+    .font-hand {
+      font-family: 'Caveat', cursive;
+    }
+
+    /* Dotted whiteboard surface */
+    .whiteboard-dots {
+      background-color: var(--bg-board);
+      background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+    }
+
+    /* Custom clean scrollbars */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-line {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+
+    @keyframes gentleBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    .tutor-speaking-bounce {
+      animation: gentleBounce 0.75s ease-in-out infinite;
+    }
+
+    #board-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    @media print {
+      body {
+        overflow: visible;
+        height: auto;
+        background: #ffffff;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-export-sheet {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none bg-[#f4f6fb] text-slate-800">
+
+  <!-- TOP HEADER BAR -->
+  <header class="no-print bg-white border-b border-slate-200 px-3 sm:px-4 py-2 flex flex-col gap-2 shrink-0 z-20">
+    <!-- Row 1: Brand | Moo & Mittens Switcher | Speed, Follow Tutor, End Lesson, Voice -->
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <!-- Left Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button
+          id="toggle-left-btn"
+          type="button"
+          onclick="toggleLeftSidebar()"
+          class="w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-700 shrink-0 transition"
+          title="Toggle Material Panel"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-xs shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+          <div class="font-display font-extrabold text-base sm:text-lg leading-tight text-slate-900 truncate">
+            Free Board Study Tutor
+          </div>
+          <div id="header-tutor-subtitle" class="text-[11px] font-bold text-slate-500 truncate">
+            Moo • Cow Study Tutor
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Tutor Switcher Pill (Moo & Mittens) -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-full border border-slate-200 gap-1 shrink-0">
+        <button
+          id="pill-tutor-moo"
+          type="button"
+          onclick="selectTutor('moo')"
+          class="px-3.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition bg-amber-600 text-white shadow-xs"
+        >
+          <span>🐮</span>
+          <span>Moo</span>
+        </button>
+        <button
+          id="pill-tutor-mittens"
+          type="button"
+          onclick="selectTutor('mittens')"
+          class="px-3.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition text-slate-700 hover:text-slate-900"
+        >
+          <span>🐱</span>
+          <span>Mittens</span>
+        </button>
+      </div>
+
+      <!-- Right Controls: Speed (1.0x - 2.0x), Follow Tutor, End Lesson, Voice -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-800">
+          <span>⏱️</span>
+          <select
+            id="speed-selector"
+            onchange="setPlaybackSpeed(this.value)"
+            class="bg-transparent font-extrabold text-slate-900 focus:outline-none cursor-pointer"
+            aria-label="Tutor playback speed"
+          >
+            <option value="1">1.0x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5" selected>1.5x</option>
+            <option value="1.75">1.75x</option>
+            <option value="2">2.0x</option>
+          </select>
+        </div>
+
+        <button
+          id="btn-follow-tutor"
+          type="button"
+          onclick="toggleFollowTutor()"
+          class="px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-extrabold flex items-center gap-1 transition"
+          title="Auto-follow tutor on the whiteboard"
+        >
+          <span>🎯</span>
+          <span id="follow-tutor-text" class="hidden md:inline">Follow Tutor</span>
+        </button>
+
+        <button
+          id="btn-end-lesson"
+          type="button"
+          onclick="endLesson()"
+          class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold flex items-center gap-1 transition"
+        >
+          <span>⏹</span>
+          <span>End Lesson</span>
+        </button>
+
+        <button
+          id="btn-voice-toggle"
+          type="button"
+          onclick="toggleVoice()"
+          class="px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold flex items-center gap-1 transition"
+        >
+          <span id="voice-status-icon">🔊</span>
+          <span id="voice-status-text" class="hidden sm:inline">Voice</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Language, Optional API Key ($0 Free), Demos, Notes Toggle -->
+    <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 flex-wrap">
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700">
+          <span>🌐</span>
+          <select
+            id="language-selector"
+            onchange="setLanguage(this.value)"
+            class="bg-transparent font-bold text-slate-800 focus:outline-none cursor-pointer"
+          >
+            <option value="en-US">English</option>
+            <option value="es-ES">Español</option>
+            <option value="fr-FR">Français</option>
+            <option value="de-DE">Deutsch</option>
+            <option value="ar-SA">العربية (RTL)</option>
+            <option value="ja-JP">日本語</option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          onclick="openApiKeyModal()"
+          class="px-2.5 py-1 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-extrabold text-slate-700 flex items-center gap-1.5 transition"
+        >
+          <span>🔑</span>
+          <span>API Key</span>
+          <span id="api-status-pill" class="px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">$0 Free</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="loadQuickDemo('Magnetism & Magnetic Fields')"
+          class="px-2.5 py-1 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold flex items-center gap-1 transition"
+        >
+          <span>🪄</span>
+          <span>Demos</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleRightSidebar()"
+          class="px-2.5 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1 transition"
+        >
+          <span>📒</span>
+          <span>Notes</span>
+        </button>
+      </div>
+
+      <div class="text-[11px] font-bold text-slate-400 hidden lg:block">
+        100% Free • Continuous Study Board • No Card Required
+      </div>
+    </div>
+  </header>
+
+  <!-- THREE-COLUMN MAIN WORKSPACE -->
+  <div class="flex-1 flex min-h-0 w-full overflow-hidden relative">
+
+    <!-- LEFT COLUMN: Material & Steps Panel -->
+    <aside
+      id="left-sidebar"
+      class="no-print w-72 sm:w-80 max-w-[85vw] bg-white border-r border-slate-200 flex flex-col shrink-0 z-10 overflow-hidden"
+    >
+      <!-- Tabs: Material | Steps (No Pagination Numbers) -->
+      <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50/70 shrink-0">
+        <button
+          id="tab-btn-material"
+          type="button"
+          onclick="switchLeftTab('material')"
+          class="py-2.5 text-xs font-extrabold text-slate-900 border-b-2 border-blue-600 bg-white flex items-center justify-center gap-1.5"
+        >
+          <span>📄</span>
+          <span>Material</span>
+        </button>
+        <button
+          id="tab-btn-steps"
+          type="button"
+          onclick="switchLeftTab('steps')"
+          class="py-2.5 text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5"
+        >
+          <span>📋</span>
+          <span>Lesson Flow</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: MATERIAL (Tutor Card, PDF Upload + Inline Preview, Topic Input) -->
+      <div id="left-tab-material" class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-4">
+        <!-- Active Tutor Card with Illustrated Avatar -->
+        <div id="side-tutor-card" class="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 flex items-start gap-3 transition">
+          <div id="side-tutor-avatar" class="w-12 h-12 rounded-2xl bg-white border border-amber-200 flex items-center justify-center shrink-0 shadow-2xs"></div>
+          <div class="min-w-0 space-y-0.5">
+            <div id="side-tutor-name" class="font-display text-sm font-extrabold text-amber-950">
+              Moo • Cow Tutor
+            </div>
+            <p id="side-tutor-bio" class="text-[11px] font-semibold text-slate-600 leading-snug">
+              Warm, lively deeper masculine voice! Explains concepts clearly and keeps study energy high.
+            </p>
+          </div>
+        </div>
+
+        <!-- 1. Upload Lecture PDF (Client-Side) + Inline Preview -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800">1. Upload Lecture PDF (Client-Side)</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">PDF.js</span>
+          </div>
+
+          <div
+            id="pdf-drop-area"
+            ondragover="event.preventDefault(); this.classList.add('border-blue-400', 'bg-blue-50/40');"
+            ondragleave="this.classList.remove('border-blue-400', 'bg-blue-50/40');"
+            ondrop="handlePdfDrop(event)"
+            onclick="document.getElementById('pdf-upload-input').click()"
+            class="rounded-2xl border-2 border-dashed border-slate-200 hover:border-blue-400 bg-slate-50/60 hover:bg-blue-50/20 p-4 text-center cursor-pointer transition space-y-1.5"
+          >
+            <div class="w-9 h-9 rounded-full bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xs font-extrabold">
+              PDF
+            </div>
+            <div class="text-xs font-extrabold text-slate-800">Click to select PDF or drag &amp; drop</div>
+            <div class="text-[11px] font-semibold text-slate-400">Text extracted locally via PDF.js</div>
+            <input id="pdf-upload-input" type="file" accept="application/pdf,.pdf" class="hidden" onchange="handlePdfFileSelect(event)" />
+          </div>
+
+          <!-- Inline PDF Document Preview Box -->
+          <div id="pdf-inline-box" class="hidden rounded-2xl border border-slate-200 bg-white p-3 space-y-2 shadow-2xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div id="pdf-doc-title" class="text-xs font-extrabold text-slate-800 truncate">lecture.pdf</div>
+                <div id="pdf-doc-stats" class="text-[10px] font-bold text-slate-400">0 pages</div>
+              </div>
+              <button type="button" onclick="removeUploadedPdf()" class="text-[11px] font-extrabold text-rose-600 hover:underline shrink-0">
+                Remove
+              </button>
+            </div>
+            <div
+              id="pdf-doc-preview-text"
+              class="max-h-40 overflow-y-auto custom-scroll rounded-xl bg-slate-50 border border-slate-100 p-2.5 text-[11px] font-medium text-slate-700 leading-relaxed whitespace-pre-wrap"
+            ></div>
+          </div>
+        </div>
+
+        <!-- 2. Enter Your Topic, Question, or Notes -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="topic-textarea" class="text-xs font-extrabold text-slate-800">2. Enter your topic, question, or notes</label>
+            <button type="button" onclick="clearTopicBox()" class="text-[11px] font-bold text-slate-400 hover:text-slate-700">Clear</button>
+          </div>
+          <textarea
+            id="topic-textarea"
+            rows="4"
+            placeholder="Enter your topic (e.g., Explain magnetism, Cell mitosis, Fractions)..."
+            onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); startLessonFromInput(); }"
+            class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 focus:bg-white p-3 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
+          ></textarea>
+        </div>
+
+        <!-- Primary Action Button -->
+        <button
+          id="primary-start-btn"
+          type="button"
+          onclick="startLessonFromInput()"
+          class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 text-white font-display font-extrabold text-sm shadow-sm flex items-center justify-center gap-2 transition"
+        >
+          <span>✏️</span>
+          <span>Start Whiteboard Lesson</span>
+        </button>
+      </div>
+
+      <!-- TAB 2: CONTINUOUS LESSON FLOW -->
+      <div id="left-tab-steps" class="hidden flex-1 overflow-y-auto custom-scroll p-3.5 space-y-2.5">
+        <div class="text-xs font-extrabold text-slate-700">Continuous Board Stream</div>
+        <p class="text-[11px] font-semibold text-slate-500">
+          Every concept drawn by Moo or Mittens appears continuously below without page limits.
+        </p>
+        <div id="flow-history-list" class="space-y-2 pt-1">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] font-semibold text-slate-500">
+            Start a lesson to see live drawn concepts appear here.
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER COLUMN: MAXIMIZED DOTTED WHITEBOARD & ASK BAR -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 p-2.5 sm:p-3.5 gap-2.5 overflow-hidden">
+
+      <!-- Whiteboard Card Container -->
+      <div class="flex-1 flex flex-col min-h-0 bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+
+        <!-- Top Board Header & Quick Action Chips -->
+        <div class="px-4 py-3 border-b border-slate-100 bg-white flex flex-col gap-2 shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div id="board-header-avatar" class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0"></div>
+              <div class="min-w-0">
+                <h1 id="board-main-title" class="font-display font-extrabold text-base sm:text-lg text-slate-900 leading-tight truncate">
+                  Study with Moo &amp; Mittens
+                </h1>
+                <p id="board-main-subtitle" class="text-[11px] font-bold text-slate-400 truncate">
+                  $0 study board: enter a topic to draw out, pick Moo or Mittens...
+                </p>
+              </div>
+            </div>
+
+            <span id="live-status-pill" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 shrink-0">
+              Ready
+            </span>
+          </div>
+
+          <!-- Action Chips: Simpler | Example | Quiz -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onclick="triggerBoardMode('simpler')"
+              class="px-3 py-1 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold flex items-center gap-1 transition"
+            >
+              <span>🌱</span>
+              <span>Simpler</span>
+            </button>
+            <button
+              type="button"
+              onclick="triggerBoardMode('example')"
+              class="px-3 py-1 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-extrabold flex items-center gap-1 transition"
+            >
+              <span>💡</span>
+              <span>Example</span>
+            </button>
+            <button
+              type="button"
+              onclick="triggerMidLessonQuiz()"
+              class="px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold flex items-center gap-1 shadow-2xs transition"
+            >
+              <span>❓</span>
+              <span>Quiz</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dotted Whiteboard Scrollable Area -->
+        <div id="whiteboard-scroll" class="flex-1 overflow-y-auto custom-scroll whiteboard-dots p-4 sm:p-6 relative">
+          <div id="board-zoom-wrapper" class="origin-top transition-transform duration-150 space-y-5">
+
+            <!-- Welcome Stage with Moo & Mittens Avatar Cards -->
+            <div id="welcome-tutor-stage" class="max-w-xl mx-auto py-3 space-y-5 text-center">
+              <div class="grid grid-cols-2 gap-3 sm:gap-4">
+                <!-- Moo Card -->
+                <button
+                  id="card-select-moo"
+                  type="button"
+                  onclick="selectTutor('moo')"
+                  class="rounded-3xl border-2 border-amber-400 bg-white p-4 sm:p-5 flex flex-col items-center text-center shadow-xs transition hover:shadow-md"
+                >
+                  <div id="card-avatar-moo" class="w-16 h-16 sm:w-20 sm:h-20 mb-2 flex items-center justify-center"></div>
+                  <div class="text-xs sm:text-sm font-extrabold text-amber-700 flex items-center gap-1">
+                    <span>🐮</span>
+                    <span>Moo</span>
+                  </div>
+                  <div class="text-[11px] font-bold text-slate-500 mt-0.5 leading-snug">
+                    Cow Tutor • Lively<br />Masculine Voice
+                  </div>
+                </button>
+
+                <!-- Mittens Card -->
+                <button
+                  id="card-select-mittens"
+                  type="button"
+                  onclick="selectTutor('mittens')"
+                  class="rounded-3xl border-2 border-slate-200 bg-white/90 p-4 sm:p-5 flex flex-col items-center text-center transition hover:border-violet-300 hover:shadow-md"
+                >
+                  <div id="card-avatar-mittens" class="w-16 h-16 sm:w-20 sm:h-20 mb-2 flex items-center justify-center"></div>
+                  <div class="text-xs sm:text-sm font-extrabold text-violet-700 flex items-center gap-1">
+                    <span>🐱</span>
+                    <span>Mittens</span>
+                  </div>
+                  <div class="text-[11px] font-bold text-slate-500 mt-0.5 leading-snug">
+                    Cat Tutor • Soft &amp; Warm<br />Kind Voice
+                  </div>
+                </button>
+              </div>
+
+              <div class="space-y-1.5">
+                <h2 id="welcome-headline" class="font-hand text-3xl sm:text-4xl font-bold text-slate-900 leading-tight">
+                  Moo Is Ready to Energetically<br />Guide Your Study.
+                </h2>
+                <p class="text-xs sm:text-sm font-semibold text-slate-500">
+                  Free for students who don't want to pay: enter a topic below or upload a PDF
+                </p>
+              </div>
+
+              <!-- Quick Inline Draw Input -->
+              <div class="flex items-center gap-2 max-w-md mx-auto bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs">
+                <span class="pl-2 text-blue-600 text-sm">✒️</span>
+                <input
+                  id="quick-board-topic-input"
+                  type="text"
+                  placeholder="Enter your topic to draw out..."
+                  onkeydown="if (event.key === 'Enter') startLessonFromQuickBar()"
+                  class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onclick="startLessonFromQuickBar()"
+                  class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1 shrink-0 transition"
+                >
+                  <span>✨</span>
+                  <span>Draw Topic</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Intro Extra Information Box (Appears immediately after loading before sketching) -->
+            <div id="lesson-intro-card" class="hidden max-w-2xl mx-auto rounded-2xl border border-blue-200 bg-white/95 p-4 shadow-2xs space-y-1.5">
+              <div class="flex items-center gap-2 text-xs font-extrabold text-blue-700">
+                <span id="intro-tutor-emoji">🐮</span>
+                <span>Before We Sketch — Key Background Context</span>
+              </div>
+              <p id="lesson-intro-body" class="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed"></p>
+            </div>
+
+            <!-- Continuous Whiteboard Written Lines (Zero Page Numbers / Zero Next Buttons) -->
+            <div id="continuous-board-stream" class="max-w-2xl mx-auto space-y-3.5"></div>
+
+            <!-- Mid-Lesson 1 Question / 3 Choices Card -->
+            <div id="mid-quiz-box" class="hidden max-w-2xl mx-auto rounded-3xl border-2 border-amber-300 bg-white p-4 sm:p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                  Mid-Lesson Check • 1 Question
+                </span>
+                <span id="mid-quiz-tag" class="text-xs font-bold text-slate-500">Pick 1 of 3</span>
+              </div>
+              <p id="mid-quiz-question" class="text-sm sm:text-base font-extrabold text-slate-900"></p>
+              <div id="mid-quiz-options" class="grid grid-cols-1 gap-2"></div>
+              <div id="mid-quiz-feedback" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs sm:text-sm font-bold text-slate-800"></div>
+            </div>
+
+            <!-- Interactive & Auto-Sketching Diagram Canvas -->
+            <div class="max-w-2xl mx-auto rounded-2xl border border-slate-200 bg-white/90 overflow-hidden h-56 sm:h-64 relative shadow-2xs">
+              <div class="absolute top-2.5 left-3 z-10 text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-slate-900/75 text-white pointer-events-none">
+                Live Sketch Pad
+              </div>
+              <canvas id="board-canvas"></canvas>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Bottom Marker Toolbar & Zoom Controls (Outside the Drawing Surface) -->
+        <div class="no-print px-3 sm:px-4 py-2 border-t border-slate-200 bg-white flex items-center justify-between gap-2 flex-wrap shrink-0">
+          <!-- Marker Tool & Colors -->
+          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <span class="text-[11px] font-bold text-slate-400">Marker:</span>
+
+            <button
+              id="btn-tool-pointer"
+              type="button"
+              onclick="setTool('pointer')"
+              class="px-2.5 py-1 rounded-full bg-slate-900 text-white text-xs font-extrabold flex items-center gap-1 transition"
+            >
+              <span>↖</span>
+              <span>Pointer</span>
+            </button>
+
+            <button
+              id="btn-tool-pen"
+              type="button"
+              onclick="setTool('pen')"
+              class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold flex items-center gap-1 transition"
+            >
+              <span>✒️</span>
+              <span>Pen</span>
+            </button>
+
+            <button type="button" onclick="setMarkerColor('#1e293b')" data-ink="#1e293b" class="ink-dot w-5 h-5 rounded-full bg-slate-800 ring-2 ring-offset-1 ring-slate-900 transition" title="Charcoal"></button>
+            <button type="button" onclick="setMarkerColor('#2563eb')" data-ink="#2563eb" class="ink-dot w-5 h-5 rounded-full bg-blue-600 transition" title="Blue"></button>
+            <button type="button" onclick="setMarkerColor('#dc2626')" data-ink="#dc2626" class="ink-dot w-5 h-5 rounded-full bg-red-600 transition" title="Red"></button>
+            <button type="button" onclick="setMarkerColor('#16a34a')" data-ink="#16a34a" class="ink-dot w-5 h-5 rounded-full bg-green-600 transition" title="Green"></button>
+
+            <button
+              id="btn-tool-eraser"
+              type="button"
+              onclick="setTool('eraser')"
+              class="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-xs transition"
+              title="Eraser"
+            >
+              🧽
+            </button>
+
+            <button
+              type="button"
+              onclick="clearSketchPad()"
+              class="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center text-xs transition"
+              title="Clear Sketch Pad"
+            >
+              🗑️
+            </button>
+          </div>
+
+          <!-- Pin Step & Zoom Controls -->
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              onclick="pinLatestToNotes()"
+              class="px-2.5 py-1 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold flex items-center gap-1 transition"
+            >
+              <span>📌</span>
+              <span>Pin Step</span>
+            </button>
+
+            <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 px-1.5 py-0.5 text-xs font-extrabold text-slate-700">
+              <button type="button" onclick="adjustZoom(-0.1)" class="px-1.5 py-0.5 hover:text-slate-900" title="Zoom Out">🔍-</button>
+              <span id="zoom-percent-label" class="px-1.5 text-[11px]">100%</span>
+              <button type="button" onclick="adjustZoom(0.1)" class="px-1.5 py-0.5 hover:text-slate-900" title="Zoom In">🔍+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Ask Moo or Mittens Bar -->
+      <div class="no-print bg-white rounded-2xl border border-slate-200 p-1.5 flex items-center gap-2 shadow-2xs shrink-0">
+        <div id="ask-bar-avatar" class="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0"></div>
+        <input
+          id="ask-tutor-input"
+          type="text"
+          placeholder="Ask Moo or Mittens anything in any language..."
+          onkeydown="if (event.key === 'Enter') handleAskSubmit()"
+          class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+        />
+        <button
+          type="button"
+          onclick="handleAskSubmit()"
+          class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition"
+        >
+          <span>Ask</span>
+          <span>➤</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- RIGHT COLUMN: SMART STUDY NOTES -->
+    <aside
+      id="right-sidebar"
+      class="no-print w-72 sm:w-80 max-w-[85vw] bg-white border-l border-slate-200 flex flex-col shrink-0 z-10 overflow-hidden"
+    >
+      <div class="px-3.5 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <span>📙</span>
+          <span class="font-display text-sm font-extrabold text-slate-900">Smart Study Notes</span>
+        </div>
+        <button
+          type="button"
+          onclick="generateAutoNotesSummary()"
+          class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-extrabold transition"
+        >
+          Auto-Notes
+        </button>
+      </div>
+
+      <div class="flex-1 flex flex-col p-3.5 gap-2.5 min-h-0">
+        <div id="notes-topic-heading" class="text-xs font-extrabold text-slate-800 truncate">
+          Study with Moo &amp; Mittens — Notes
+        </div>
+        <textarea
+          id="smart-notes-editor"
+          placeholder="Write notes here, pin whiteboard steps, or click Auto-Notes..."
+          class="flex-1 w-full rounded-2xl border border-amber-200/80 bg-[#fffef7] p-3 text-xs font-medium text-slate-800 placeholder:text-slate-400 leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-300 resize-none"
+        ></textarea>
+      </div>
+
+      <!-- Export Study Guide Footer -->
+      <div class="p-3.5 border-t border-slate-200 bg-slate-50/70 space-y-2 shrink-0">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+          Export Study Guide
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button
+            type="button"
+            onclick="downloadMarkdownNotes()"
+            class="py-2 px-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-extrabold text-slate-700 flex items-center justify-center gap-1 transition"
+          >
+            <span>⬇️</span>
+            <span>.MD</span>
+          </button>
+          <button
+            type="button"
+            onclick="copySmartNotes()"
+            class="py-2 px-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-extrabold text-slate-700 flex items-center justify-center gap-1 transition"
+          >
+            <span>📋</span>
+            <span id="copy-notes-label">Copy</span>
+          </button>
+          <button
+            type="button"
+            onclick="window.print()"
+            class="py-2 px-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-extrabold text-slate-700 flex items-center justify-center gap-1 transition"
+          >
+            <span>🖨️</span>
+            <span>Print</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- SUB-10-SECOND LOADING OVERLAY -->
+  <div id="loading-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-xl max-w-md w-full p-6 text-center space-y-4">
+      <div id="loading-avatar-box" class="w-16 h-16 mx-auto flex items-center justify-center"></div>
+      <div class="space-y-1">
+        <h2 class="font-display text-xl font-extrabold text-slate-900">Loading</h2>
+        <p class="text-xs sm:text-sm font-bold text-slate-600">
+          Understanding the lesson, creating the best lesson plan for free
+        </p>
+      </div>
+      <div class="space-y-1.5">
+        <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
+          <div id="loading-bar-fill" class="h-full bg-gradient-to-r from-amber-500 to-indigo-600 transition-all duration-150" style="width: 12%;"></div>
+        </div>
+        <p id="loading-time-remaining" class="text-xs font-extrabold text-slate-500">
+          Estimated time: 7s left (under 10s)
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- EVERY-5-MINUTES CONTINUATION CHECK-IN MODAL -->
+  <div id="five-minute-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-xl max-w-sm w-full p-6 text-center space-y-4">
+      <div class="text-3xl">⏱️</div>
+      <h2 class="font-display text-lg font-extrabold text-slate-900">
+        Do you want to continue the lesson?
+      </h2>
+      <p class="text-xs font-semibold text-slate-600">
+        You've studied continuously for 5 minutes. Tap below to keep drawing and explaining immediately, or end the lesson.
+      </p>
+      <div class="flex items-center gap-2.5">
+        <button
+          type="button"
+          onclick="confirmContinueLesson()"
+          class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition"
+        >
+          Yes, Continue
+        </button>
+        <button
+          type="button"
+          onclick="endLesson()"
+          class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition"
+        >
+          End Lesson
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPTIONAL NO-CREDIT-CARD GEMINI API KEY MODAL -->
+  <div id="api-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-base font-extrabold text-slate-900">Optional Free Gemini API Key</h3>
+        <button type="button" onclick="closeApiKeyModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <p class="text-xs font-semibold text-slate-600 leading-relaxed">
+        Free Board Study Tutor works completely free ($0) with zero credit card required. If you optionally add a free-tier Gemini API key, transient 503/429 errors retry automatically and fall back to <code class="font-mono">gemini-3.5-flash-lite</code>.
+      </p>
+      <input
+        id="gemini-api-input"
+        type="password"
+        placeholder="Paste free Gemini API key (optional)..."
+        class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
+      />
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="clearSavedApiKey()" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Clear</button>
+        <button type="button" onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINTABLE EXPORT VIEW -->
+  <div id="print-export-sheet" class="hidden p-8">
+    <h1 class="text-2xl font-bold mb-3">Free Board Study Tutor — Study Notes</h1>
+    <pre id="print-export-text" class="whitespace-pre-wrap font-sans text-sm"></pre>
+  </div>
+
+  <script>
+    // Configure PDF.js worker if available
+    if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // Custom Cute SVG Avatars for Moo (Cow) and Mittens (Cat)
+    function getMooAvatarSvg(sizeClass = 'w-12 h-12') {
+      return `
+        <svg class="${sizeClass}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Horns -->
+          <path d="M20 14C17 8 21 5 24 12" fill="#FDE68A" stroke="#92400E" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M44 14C47 8 43 5 40 12" fill="#FDE68A" stroke="#92400E" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- Ears -->
+          <ellipse cx="12" cy="23" rx="6" ry="4" transform="rotate(-18 12 23)" fill="#FFFFFF" stroke="#78350F" stroke-width="2.4"/>
+          <ellipse cx="52" cy="23" rx="6" ry="4" transform="rotate(18 52 23)" fill="#FFFFFF" stroke="#78350F" stroke-width="2.4"/>
+          <!-- Head -->
+          <rect x="14" y="13" width="36" height="39" rx="17" fill="#FFFFFF" stroke="#78350F" stroke-width="2.6"/>
+          <!-- Cow Spots -->
+          <path d="M18 18C22 16 26 19 24 24C21 26 17 23 18 18Z" fill="#451A03"/>
+          <circle cx="44" cy="21" r="3.5" fill="#451A03"/>
+          <!-- Eyes -->
+          <circle cx="24" cy="29" r="2.6" fill="#1E293B"/>
+          <circle cx="40" cy="29" r="2.6" fill="#1E293B"/>
+          <circle cx="24.8" cy="28.2" r="0.9" fill="#FFFFFF"/>
+          <circle cx="40.8" cy="28.2" r="0.9" fill="#FFFFFF"/>
+          <!-- Pink Snout -->
+          <rect x="18" y="34" width="28" height="15" rx="7.5" fill="#FBCFE8" stroke="#9D174D" stroke-width="2.2"/>
+          <circle cx="26" cy="41.5" r="2" fill="#9D174D"/>
+          <circle cx="38" cy="41.5" r="2" fill="#9D174D"/>
+          <!-- Bell -->
+          <circle cx="32" cy="56" r="4" fill="#F59E0B" stroke="#92400E" stroke-width="2"/>
+        </svg>
+      `;
+    }
+
+    function getMittensAvatarSvg(sizeClass = 'w-12 h-12') {
+      return `
+        <svg class="${sizeClass}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Pointed Cat Ears -->
+          <path d="M15 24L13 9L27 17" fill="#DDD6FE" stroke="#5B21B6" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M49 24L51 9L37 17" fill="#DDD6FE" stroke="#5B21B6" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M17 21L16 13L23 17" fill="#FBCFE8"/>
+          <path d="M47 21L48 13L41 17" fill="#FBCFE8"/>
+          <!-- Head -->
+          <rect x="13" y="16" width="38" height="36" rx="18" fill="#F5F3FF" stroke="#5B21B6" stroke-width="2.6"/>
+          <!-- Forehead Stripes -->
+          <path d="M32 17V22M27 18V21M37 18V21" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Eyes -->
+          <circle cx="24" cy="31" r="2.7" fill="#1E293B"/>
+          <circle cx="40" cy="31" r="2.7" fill="#1E293B"/>
+          <circle cx="24.9" cy="30.1" r="1" fill="#FFFFFF"/>
+          <circle cx="40.9" cy="30.1" r="1" fill="#FFFFFF"/>
+          <!-- Rosy Cheeks -->
+          <ellipse cx="19" cy="36" rx="3" ry="1.8" fill="#F9A8D4" opacity="0.75"/>
+          <ellipse cx="45" cy="36" rx="3" ry="1.8" fill="#F9A8D4" opacity="0.75"/>
+          <!-- Nose & Smile -->
+          <path d="M29.5 36L32 38.5L34.5 36Z" fill="#EC4899"/>
+          <path d="M27.5 41C29.5 43 31 42.2 32 40C33 42.2 34.5 43 36.5 41" stroke="#5B21B6" stroke-width="2" stroke-linecap="round"/>
+          <!-- Whiskers -->
+          <path d="M8 33H16M7 37H16M48 33H56M48 37H57" stroke="#7C3AED" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    // Central App State
+    const state = {
+      tutor: 'moo', // 'moo' | 'mittens'
+      speed: 1.5,
+      voiceOn: true,
+      followTutor: true,
+      language: 'en-US',
+      topic: '',
+      pdfContent: '',
+      zoom: 1.0,
+      tool: 'pointer', // 'pointer' | 'pen' | 'eraser'
+      inkColor: '#1e293b',
+      streaming: false,
+      stepCount: 0,
+      midQuizTriggered: false,
+      latestLineText: '',
+      streamIntervalId: null,
+      fiveMinIntervalId: null,
+      loadingIntervalId: null,
+      spokenSet: new Set(),
+      writtenSet: new Set(),
+      geminiKey: ''
+    };
+
+    try {
+      state.geminiKey = localStorage.getItem('fbst_gemini_api_key') || '';
+    } catch (e) {
+      state.geminiKey = '';
+    }
+
+    // Null-safe element helper (eliminates any null.classList errors)
+    function el(id) {
+      return document.getElementById(id);
+    }
+
+    function safeAddClass(id, ...classes) {
+      const node = el(id);
+      if (node && node.classList) node.classList.add(...classes);
+    }
+
+    function safeRemoveClass(id, ...classes) {
+      const node = el(id);
+      if (node && node.classList) node.classList.remove(...classes);
+    }
+
+    function safeToggleClass(id, className) {
+      const node = el(id);
+      if (node && node.classList) node.classList.toggle(className);
+    }
+
+    // Deduplicate consecutive repeated words and repeated sentences/lines
+    function deduplicateText(raw, historySet = null) {
+      if (!raw || typeof raw !== 'string') return '';
+      const cleaned = raw
+        .replace(/\b([A-Za-z0-9\u0600-\u06FF]+)(\s+\1\b)+/gi, '$1')
+        .replace(/\b(.{4,55}?)\s+\1\b/gi, '$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!cleaned) return '';
+      if (historySet instanceof Set) {
+        const fingerprint = cleaned.toLowerCase().replace(/[^\w\s\u0600-\u06FF]/g, '').trim();
+        if (!fingerprint || historySet.has(fingerprint)) return '';
+        historySet.add(fingerprint);
+        if (historySet.size > 90) {
+          const oldest = historySet.values().next().value;
+          historySet.delete(oldest);
+        }
+      }
+      return cleaned;
+    }
+
+    // Immediate speech cancellation with zero lingering audio
+    function stopSpeechImmediately() {
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (err) {
+        console.warn('Speech cancel guard:', err);
+      }
+    }
+
+    // Immediate speech narration synced to Moo (masculine cow) or Mittens (warm kind cat)
+    function speakNow(text) {
+      stopSpeechImmediately();
+      if (!state.voiceOn || !('speechSynthesis' in window)) return;
+
+      const cleanSentence = deduplicateText(text, state.spokenSet);
+      if (!cleanSentence) return;
+
+      try {
+        const utter = new SpeechSynthesisUtterance(cleanSentence);
+        utter.lang = state.language || 'en-US';
+        utter.rate = Math.min(2.0, Math.max(1.0, Number(state.speed) || 1.0));
+
+        if (state.tutor === 'moo') {
+          utter.pitch = 0.84; // Warm, lively deeper masculine voice
+          utter.volume = 1.0;
+        } else {
+          utter.pitch = 1.24; // Soft, warm, kind cat voice
+          utter.volume = 0.94;
+        }
+
+        const voices = window.speechSynthesis.getVoices();
+        if (Array.isArray(voices) && voices.length > 0) {
+          const prefix = (state.language || 'en').split('-')[0].toLowerCase();
+          const langVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith(prefix));
+          if (langVoices.length > 0) {
+            if (state.tutor === 'moo') {
+              const masc = langVoices.find(v => /male|daniel|alex|arthur|david|jorge|thomas|fred/i.test(v.name));
+              utter.voice = masc || langVoices[0];
+            } else {
+              const softFem = langVoices.find(v => /female|samantha|victoria|serena|claire|amelie|karen|moira/i.test(v.name));
+              utter.voice = softFem || langVoices[langVoices.length - 1];
+            }
+          }
+        }
+
+        utter.onstart = () => safeAddClass('board-header-avatar', 'tutor-speaking-bounce');
+        utter.onend = () => safeRemoveClass('board-header-avatar', 'tutor-speaking-bounce');
+        utter.onerror = () => safeRemoveClass('board-header-avatar', 'tutor-speaking-bounce');
+
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        console.warn('Speech synthesis error:', err);
+      }
+    }
+
+    // Optional no-billing Gemini API helper with 503/429 retry & fallback to gemini-3.5-flash-lite
+    async function callGeminiWithRetryFallback(prompt) {
+      if (!state.geminiKey) return null;
+      const models = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+      for (const model of models) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(state.geminiKey)}`;
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }]
+              })
+            });
+            if (response.status === 503 || response.status === 429) {
+              await new Promise(resolve => setTimeout(resolve, 450 * (attempt + 1)));
+              continue;
+            }
+            if (!response.ok) break;
+            const json = await response.json();
+            const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (text.trim()) return text.trim();
+          } catch (err) {
+            console.warn('Gemini API fallback:', err);
+          }
+        }
+      }
+      return null;
+    }
+
+    // Switch between Moo (Cow) and Mittens (Cat)
+    function selectTutor(tutorId) {
+      state.tutor = tutorId === 'mittens' ? 'mittens' : 'moo';
+      const isMoo = state.tutor === 'moo';
+
+      const pillMoo = el('pill-tutor-moo');
+      const pillMittens = el('pill-tutor-mittens');
+      if (pillMoo) {
+        pillMoo.className = isMoo
+          ? 'px-3.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition bg-amber-600 text-white shadow-xs'
+          : 'px-3.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition text-slate-700 hover:text-slate-900';
+      }
+      if (pillMittens) {
+        pillMittens.className = !isMoo
+          ? 'px-3.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition bg-violet-600 text-white shadow-xs'
+          : 'px-3.5 py-1 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition text-slate-700 hover:text-slate-900';
+      }
+
+      if (el('header-tutor-subtitle')) {
+        el('header-tutor-subtitle').textContent = isMoo
+          ? 'Moo • Cow Study Tutor'
+          : 'Mittens • Cat Study Tutor';
+      }
+
+      // Update left side tutor card
+      const sideCard = el('side-tutor-card');
+      if (sideCard) {
+        sideCard.className = isMoo
+          ? 'rounded-2xl border border-amber-200 bg-amber-50/70 p-3 flex items-start gap-3 transition'
+          : 'rounded-2xl border border-violet-200 bg-violet-50/70 p-3 flex items-start gap-3 transition';
+      }
+      if (el('side-tutor-avatar')) {
+        el('side-tutor-avatar').className = isMoo
+          ? 'w-12 h-12 rounded-2xl bg-white border border-amber-200 flex items-center justify-center shrink-0 shadow-2xs'
+          : 'w-12 h-12 rounded-2xl bg-white border border-violet-200 flex items-center justify-center shrink-0 shadow-2xs';
+        el('side-tutor-avatar').innerHTML = isMoo ? getMooAvatarSvg('w-10 h-10') : getMittensAvatarSvg('w-10 h-10');
+      }
+      if (el('side-tutor-name')) {
+        el('side-tutor-name').className = isMoo
+          ? 'font-display text-sm font-extrabold text-amber-950'
+          : 'font-display text-sm font-extrabold text-violet-950';
+        el('side-tutor-name').textContent = isMoo ? 'Moo • Cow Tutor' : 'Mittens • Cat Tutor';
+      }
+      if (el('side-tutor-bio')) {
+        el('side-tutor-bio').textContent = isMoo
+          ? 'Warm, lively deeper masculine voice! Explains concepts clearly and keeps study energy high.'
+          : 'Soft, warm, kind & encouraging! Guides you gently with clear, patient explanations.';
+      }
+
+      // Update center welcome cards & headline
+      if (el('card-select-moo')) {
+        el('card-select-moo').className = isMoo
+          ? 'rounded-3xl border-2 border-amber-400 bg-white p-4 sm:p-5 flex flex-col items-center text-center shadow-xs transition hover:shadow-md'
+          : 'rounded-3xl border-2 border-slate-200 bg-white/90 p-4 sm:p-5 flex flex-col items-center text-center transition hover:border-amber-300 hover:shadow-md';
+      }
+      if (el('card-select-mittens')) {
+        el('card-select-mittens').className = !isMoo
+          ? 'rounded-3xl border-2 border-violet-400 bg-white p-4 sm:p-5 flex flex-col items-center text-center shadow-xs transition hover:shadow-md'
+          : 'rounded-3xl border-2 border-slate-200 bg-white/90 p-4 sm:p-5 flex flex-col items-center text-center transition hover:border-violet-300 hover:shadow-md';
+      }
+      if (el('welcome-headline')) {
+        el('welcome-headline').innerHTML = isMoo
+          ? 'Moo Is Ready to Energetically<br />Guide Your Study.'
+          : 'Mittens Is Ready to Gently<br />Guide Your Study.';
+      }
+
+      // Update header & ask-bar avatars
+      if (el('board-header-avatar')) {
+        el('board-header-avatar').className = isMoo
+          ? 'w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0'
+          : 'w-9 h-9 rounded-xl bg-violet-50 border border-violet-200 flex items-center justify-center shrink-0';
+        el('board-header-avatar').innerHTML = isMoo ? getMooAvatarSvg('w-7 h-7') : getMittensAvatarSvg('w-7 h-7');
+      }
+      if (el('ask-bar-avatar')) {
+        el('ask-bar-avatar').className = isMoo
+          ? 'w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0'
+          : 'w-8 h-8 rounded-xl bg-violet-50 border border-violet-200 flex items-center justify-center shrink-0';
+        el('ask-bar-avatar').innerHTML = isMoo ? getMooAvatarSvg('w-6 h-6') : getMittensAvatarSvg('w-6 h-6');
+      }
+      if (el('intro-tutor-emoji')) {
+        el('intro-tutor-emoji').textContent = isMoo ? '🐮' : '🐱';
+      }
+    }
+
+    // Playback speed 1.0x to 2.0x
+    function setPlaybackSpeed(val) {
+      const parsed = parseFloat(val);
+      state.speed = Number.isFinite(parsed) ? Math.min(2.0, Math.max(1.0, parsed)) : 1.0;
+    }
+
+    // Voice Toggle
+    function toggleVoice() {
+      state.voiceOn = !state.voiceOn;
+      const btn = el('btn-voice-toggle');
+      if (!state.voiceOn) {
+        stopSpeechImmediately();
+        if (el('voice-status-icon')) el('voice-status-icon').textContent = '🔇';
+        if (el('voice-status-text')) el('voice-status-text').textContent = 'Muted';
+        if (btn) btn.className = 'px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 text-xs font-extrabold flex items-center gap-1 transition';
+      } else {
+        if (el('voice-status-icon')) el('voice-status-icon').textContent = '🔊';
+        if (el('voice-status-text')) el('voice-status-text').textContent = 'Voice';
+        if (btn) btn.className = 'px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold flex items-center gap-1 transition';
+      }
+    }
+
+    // Follow Tutor toggle
+    function toggleFollowTutor() {
+      state.followTutor = !state.followTutor;
+      const btn = el('btn-follow-tutor');
+      if (state.followTutor) {
+        if (btn) btn.className = 'px-2.5 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-extrabold flex items-center gap-1 transition';
+        if (el('follow-tutor-text')) el('follow-tutor-text').textContent = 'Follow Tutor';
+        scrollBoardToBottom(true);
+      } else {
+        if (btn) btn.className = 'px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-extrabold flex items-center gap-1 transition';
+        if (el('follow-tutor-text')) el('follow-tutor-text').textContent = 'Paused Follow';
+      }
+    }
+
+    // Language & RTL support
+    function setLanguage(code) {
+      state.language = code || 'en-US';
+      document.documentElement.dir = state.language.startsWith('ar') ? 'rtl' : 'ltr';
+      document.documentElement.lang = state.language.split('-')[0] || 'en';
+    }
+
+    // Left / Right Sidebar Toggles & Left Tabs
+    function toggleLeftSidebar() {
+      safeToggleClass('left-sidebar', 'hidden');
+      resizeSketchCanvas();
+    }
+
+    function toggleRightSidebar() {
+      safeToggleClass('right-sidebar', 'hidden');
+      resizeSketchCanvas();
+    }
+
+    function switchLeftTab(tabName) {
+      const isMat = tabName === 'material';
+      if (el('left-tab-material')) el('left-tab-material').classList.toggle('hidden', !isMat);
+      if (el('left-tab-steps')) el('left-tab-steps').classList.toggle('hidden', isMat);
+
+      if (el('tab-btn-material')) {
+        el('tab-btn-material').className = isMat
+          ? 'py-2.5 text-xs font-extrabold text-slate-900 border-b-2 border-blue-600 bg-white flex items-center justify-center gap-1.5'
+          : 'py-2.5 text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5';
+      }
+      if (el('tab-btn-steps')) {
+        el('tab-btn-steps').className = !isMat
+          ? 'py-2.5 text-xs font-extrabold text-slate-900 border-b-2 border-blue-600 bg-white flex items-center justify-center gap-1.5'
+          : 'py-2.5 text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5';
+      }
+    }
+
+    // Client-Side PDF Upload & Inline Preview
+    function handlePdfDrop(event) {
+      event.preventDefault();
+      safeRemoveClass('pdf-drop-area', 'border-blue-400', 'bg-blue-50/40');
+      const file = event?.dataTransfer?.files?.[0];
+      if (file) extractAndPreviewPdf(file);
+    }
+
+    function handlePdfFileSelect(event) {
+      const file = event?.target?.files?.[0];
+      if (file) extractAndPreviewPdf(file);
+    }
+
+    async function extractAndPreviewPdf(file) {
+      safeRemoveClass('pdf-inline-box', 'hidden');
+      if (el('pdf-doc-title')) el('pdf-doc-title').textContent = file.name;
+      if (el('pdf-doc-stats')) el('pdf-doc-stats').textContent = 'Reading PDF locally...';
+
+      try {
+        if (window.pdfjsLib) {
+          const buffer = await file.arrayBuffer();
+          const pdfDoc = await window.pdfjsLib.getDocument({ data: buffer }).promise;
+          let combined = '';
+          const limit = Math.min(pdfDoc.numPages, 15);
+          for (let i = 1; i <= limit; i++) {
+            const page = await pdfDoc.getPage(i);
+            const txt = await page.getTextContent();
+            const pageStr = txt.items.map(item => item.str || '').join(' ');
+            combined += `\n[Page ${i}]\n${pageStr}`;
+          }
+          state.pdfContent = combined.trim();
+          if (el('pdf-doc-stats')) el('pdf-doc-stats').textContent = `${pdfDoc.numPages} page(s) extracted`;
+          if (el('pdf-doc-preview-text')) {
+            el('pdf-doc-preview-text').textContent = state.pdfContent || 'PDF ready for study.';
+          }
+          if (el('topic-textarea') && !el('topic-textarea').value.trim()) {
+            el('topic-textarea').value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
+          }
+        } else {
+          state.pdfContent = `Attached PDF: ${file.name}`;
+          if (el('pdf-doc-stats')) el('pdf-doc-stats').textContent = 'Attached';
+          if (el('pdf-doc-preview-text')) el('pdf-doc-preview-text').textContent = state.pdfContent;
+        }
+      } catch (err) {
+        console.warn('PDF extraction fallback:', err);
+        state.pdfContent = `Study document: ${file.name}`;
+        if (el('pdf-doc-stats')) el('pdf-doc-stats').textContent = 'Ready';
+        if (el('pdf-doc-preview-text')) el('pdf-doc-preview-text').textContent = state.pdfContent;
+      }
+    }
+
+    function removeUploadedPdf() {
+      state.pdfContent = '';
+      if (el('pdf-upload-input')) el('pdf-upload-input').value = '';
+      safeAddClass('pdf-inline-box', 'hidden');
+      if (el('pdf-doc-preview-text')) el('pdf-doc-preview-text').textContent = '';
+    }
+
+    function clearTopicBox() {
+      if (el('topic-textarea')) el('topic-textarea').value = '';
+    }
+
+    function loadQuickDemo(topicTitle) {
+      if (el('topic-textarea')) el('topic-textarea').value = topicTitle;
+      beginLessonWithLoading(topicTitle);
+    }
+
+    function startLessonFromInput() {
+      const val = el('topic-textarea')?.value?.trim() || 'Magnetism & Magnetic Fields';
+      beginLessonWithLoading(val);
+    }
+
+    function startLessonFromQuickBar() {
+      const val = el('quick-board-topic-input')?.value?.trim()
+        || el('topic-textarea')?.value?.trim()
+        || 'Magnetism & Magnetic Fields';
+      if (el('topic-textarea')) el('topic-textarea').value = val;
+      beginLessonWithLoading(val);
+    }
+
+    // Sub-10-Second Loading Overlay ("Understanding the lesson, creating the best lesson plan for free" + estimated time)
+    function beginLessonWithLoading(rawTopic) {
+      const cleanTopic = deduplicateText(rawTopic) || 'Core Study Topic';
+      state.topic = cleanTopic;
+      state.stepCount = 0;
+      state.midQuizTriggered = false;
+      state.spokenSet.clear();
+      state.writtenSet.clear();
+
+      stopSpeechImmediately();
+      clearInterval(state.streamIntervalId);
+      clearInterval(state.loadingIntervalId);
+
+      if (el('board-main-title')) el('board-main-title').textContent = cleanTopic;
+      if (el('board-main-subtitle')) {
+        el('board-main-subtitle').textContent = `${state.tutor === 'moo' ? 'Moo' : 'Mittens'} is sketching continuously on your $0 board`;
+      }
+      if (el('notes-topic-heading')) el('notes-topic-heading').textContent = `${cleanTopic} — Notes`;
+      if (el('continuous-board-stream')) el('continuous-board-stream').innerHTML = '';
+      if (el('flow-history-list')) el('flow-history-list').innerHTML = '';
+      safeAddClass('mid-quiz-box', 'hidden');
+      safeAddClass('lesson-intro-card', 'hidden');
+      clearSketchPad();
+
+      if (el('loading-avatar-box')) {
+        el('loading-avatar-box').innerHTML = state.tutor === 'moo'
+          ? getMooAvatarSvg('w-16 h-16')
+          : getMittensAvatarSvg('w-16 h-16');
+      }
+
+      safeRemoveClass('loading-modal', 'hidden');
+      const durationMs = 5500; // Strictly under 10 seconds
+      const startTs = Date.now();
+
+      state.loadingIntervalId = setInterval(() => {
+        const elapsed = Date.now() - startTs;
+        const progress = Math.min(100, Math.round((elapsed / durationMs) * 100));
+        const secLeft = Math.max(1, Math.ceil((durationMs - elapsed) / 1000));
+
+        if (el('loading-bar-fill')) el('loading-bar-fill').style.width = `${progress}%`;
+        if (el('loading-time-remaining')) {
+          el('loading-time-remaining').textContent = `Estimated time: ${secLeft}s left (under 10s)`;
+        }
+
+        if (elapsed >= durationMs) {
+          clearInterval(state.loadingIntervalId);
+          state.loadingIntervalId = null;
+          safeAddClass('loading-modal', 'hidden');
+          launchIntroAndContinuousBoard(cleanTopic);
+        }
+      }, 150);
+    }
+
+    // Give quick extra info before sketching starts, then draw continuously
+    function launchIntroAndContinuousBoard(topic) {
+      state.streaming = true;
+      safeAddClass('welcome-tutor-stage', 'hidden');
+      if (el('live-status-pill')) {
+        el('live-status-pill').textContent = 'Live Drawing';
+        el('live-status-pill').className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 shrink-0';
+      }
+
+      const introLine = `Before we start sketching ${topic}: remember that every big concept works like connected building blocks—once you see how the core rule drives each part, the visual diagram clicks right into place.`;
+
+      if (el('lesson-intro-body')) el('lesson-intro-body').textContent = introLine;
+      safeRemoveClass('lesson-intro-card', 'hidden');
+
+      speakNow(introLine);
+      autoSketchDiagram(0);
+      startFiveMinuteTimer();
+
+      setTimeout(() => {
+        if (state.streaming) runContinuousBoardLoop();
+      }, Math.round(1300 / state.speed));
+    }
+
+    // Non-repeating concept generator
+    function getTopicConceptBlocks(topic) {
+      const t = deduplicateText(topic) || 'this topic';
+      const pdfRef = state.pdfContent ? deduplicateText(state.pdfContent.slice(0, 140)) : '';
+
+      const blocks = [
+        {
+          label: `Core Principle of ${t}`,
+          text: `${t} centers on how key forces or rules interact predictably whenever conditions change.`
+        },
+        {
+          label: `Visualizing ${t} Step by Step`,
+          text: `Look at how the main components of ${t} line up from cause to effect on our sketch pad.`
+        },
+        {
+          label: `Practical Application`,
+          text: `In real-world problems involving ${t}, identifying what stays constant makes solving straightforward.`
+        },
+        {
+          label: `Key Distinction to Remember`,
+          text: `Avoid mixing up surface details with the underlying mechanism that powers ${t}.`
+        },
+        {
+          label: `Deeper Connections in ${t}`,
+          text: `Connecting ${t} to earlier patterns helps you predict outcomes even on unfamiliar questions.`
+        }
+      ];
+
+      if (pdfRef) {
+        blocks.splice(1, 0, {
+          label: 'From Your Uploaded PDF',
+          text: `Based on your lecture notes: ${pdfRef}`
+        });
+      }
+      return blocks;
+    }
+
+    // Append deduplicated line to continuous board & side history
+    function appendBoardCard(label, sentence) {
+      const stream = el('continuous-board-stream');
+      if (!stream) return;
+
+      const cleanLabel = deduplicateText(label);
+      const cleanSentence = deduplicateText(sentence, state.writtenSet);
+      if (!cleanSentence) return;
+
+      state.latestLineText = cleanSentence;
+
+      const card = document.createElement('div');
+      card.className = 'animate-line rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-2xs space-y-1';
+
+      const tag = document.createElement('div');
+      tag.className = 'text-[11px] font-extrabold uppercase tracking-wider text-slate-400';
+      tag.textContent = cleanLabel || 'Concept Note';
+
+      const line = document.createElement('p');
+      line.className = 'font-hand text-2xl sm:text-3xl font-bold text-slate-900 leading-snug';
+      line.textContent = cleanSentence;
+
+      card.appendChild(tag);
+      card.appendChild(line);
+      stream.appendChild(card);
+
+      // Update left Lesson Flow list without pagination numbers
+      const flowList = el('flow-history-list');
+      if (flowList) {
+        const chip = document.createElement('div');
+        chip.className = 'rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] font-bold text-slate-700';
+        chip.textContent = cleanSentence;
+        flowList.appendChild(chip);
+      }
+
+      if (state.followTutor) {
+        scrollBoardToBottom(false);
+      }
+    }
+
+    function scrollBoardToBottom(force = false) {
+      if (!force && !state.followTutor) return;
+      const scroller = el('whiteboard-scroll');
+      if (!scroller) return;
+      scroller.scrollTo({
+        top: scroller.scrollHeight,
+        behavior: 'smooth'
+      });
+    }
+
+    // Continuous non-paginated loop
+    function runContinuousBoardLoop() {
+      if (!state.streaming) return;
+      clearInterval(state.streamIntervalId);
+
+      const blocks = getTopicConceptBlocks(state.topic);
+      const delayMs = Math.max(2300, Math.round(5000 / state.speed));
+
+      const emitNext = async () => {
+        if (!state.streaming) return;
+
+        // Trigger mid-lesson 1 question with 3 choices after 2 drawn concepts
+        if (state.stepCount === 2 && !state.midQuizTriggered) {
+          triggerMidLessonQuiz();
+          return;
+        }
+
+        const item = blocks[state.stepCount % blocks.length];
+        const pass = Math.floor(state.stepCount / blocks.length) + 1;
+        const heading = pass > 1 ? `${item.label} • Deeper View` : item.label;
+        let spokenAndWritten = pass > 1
+          ? `${item.text} Adding another layer to our ${state.topic} diagram.`
+          : item.text;
+
+        if (state.geminiKey) {
+          const aiText = await callGeminiWithRetryFallback(
+            `Give one clear, non-repeating 1-to-2 sentence whiteboard explanation for "${state.topic}" (${heading}).`
+          );
+          if (aiText) spokenAndWritten = aiText;
+        }
+
+        appendBoardCard(heading, spokenAndWritten);
+        autoSketchDiagram(state.stepCount + 1);
+        speakNow(spokenAndWritten);
+
+        state.stepCount++;
+      };
+
+      emitNext();
+      state.streamIntervalId = setInterval(emitNext, delayMs);
+    }
+
+    // Simpler / Example quick board chips
+    function triggerBoardMode(mode) {
+      const currentTopic = state.topic || el('topic-textarea')?.value?.trim() || 'Magnetism';
+      state.topic = currentTopic;
+      safeAddClass('welcome-tutor-stage', 'hidden');
+
+      const line = mode === 'simpler'
+        ? `In plain everyday words: ${currentTopic} is simply about how one part nudges or attracts another in a steady, repeatable pattern.`
+        : `Quick concrete example of ${currentTopic}: picture two everyday objects interacting step by step so you can see the rule in action.`;
+
+      appendBoardCard(mode === 'simpler' ? 'Simpler Explanation' : 'Concrete Example', line);
+      autoSketchDiagram(state.stepCount + 2);
+      speakNow(line);
+    }
+
+    // Mid-lesson 1 question with 3 choices
+    function triggerMidLessonQuiz() {
+      state.midQuizTriggered = true;
+      clearInterval(state.streamIntervalId);
+      state.streamIntervalId = null;
+
+      const t = deduplicateText(state.topic) || 'this lesson';
+      const box = el('mid-quiz-box');
+      const qEl = el('mid-quiz-question');
+      const optsEl = el('mid-quiz-options');
+      const fbEl = el('mid-quiz-feedback');
+      const tagEl = el('mid-quiz-tag');
+
+      if (!box || !qEl || !optsEl) return;
+
+      safeAddClass('welcome-tutor-stage', 'hidden');
+      if (fbEl) {
+        fbEl.classList.add('hidden');
+        fbEl.textContent = '';
+      }
+      if (tagEl) tagEl.textContent = 'Pick 1 of 3';
+
+      const question = `Quick Check: What helps most when solving a problem on ${t}?`;
+      const choices = [
+        {
+          text: `A) Trace how each rule in ${t} connects to the visual diagram step by step`,
+          ok: true,
+          reply: `Spot on! Tracing how each rule in ${t} connects to the diagram locks it in. Continuing the board now.`
+        },
+        {
+          text: `B) Memorize terms in ${t} without checking how they interact`,
+          ok: false,
+          reply: `Not quite—seeing how the parts of ${t} interact works much better than memorizing isolated words. Let's keep drawing.`
+        },
+        {
+          text: `C) Skip examples and guess the outcome immediately`,
+          ok: false,
+          reply: `Testing against a quick example in ${t} makes your answer much stronger. Resuming the board now.`
+        }
+      ];
+
+      qEl.textContent = question;
+      optsEl.innerHTML = '';
+
+      choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-full text-left px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-xs sm:text-sm font-bold text-slate-800 transition';
+        btn.textContent = choice.text;
+        btn.onclick = () => {
+          optsEl.querySelectorAll('button').forEach(b => { b.disabled = true; });
+          if (tagEl) tagEl.textContent = choice.ok ? 'Correct!' : 'Reviewed';
+          if (fbEl) {
+            fbEl.textContent = choice.reply;
+            fbEl.classList.remove('hidden');
+          }
+          speakNow(choice.reply);
+          if (state.streaming) {
+            setTimeout(() => runContinuousBoardLoop(), Math.round(1500 / state.speed));
+          }
+        };
+        optsEl.appendChild(btn);
+      });
+
+      box.classList.remove('hidden');
+      scrollBoardToBottom(true);
+      speakNow(question);
+    }
+
+    // Ask Moo or Mittens bar
+    async function handleAskSubmit() {
+      const input = el('ask-tutor-input');
+      const query = input?.value?.trim();
+      if (!query) return;
+      input.value = '';
+
+      safeAddClass('welcome-tutor-stage', 'hidden');
+      const speaker = state.tutor === 'moo' ? 'Moo' : 'Mittens';
+      let reply = `${speaker}'s answer on "${deduplicateText(query)}": Focus on the core relationship first, map the inputs to outputs on the board, and test with one clear example.`;
+
+      if (state.geminiKey) {
+        const aiReply = await callGeminiWithRetryFallback(
+          `You are ${speaker}, a friendly study tutor. Answer this student question clearly in 2 short sentences without repeating words: "${query}"`
+        );
+        if (aiReply) reply = aiReply;
+      }
+
+      appendBoardCard(`Q&A with ${speaker}`, reply);
+      speakNow(reply);
+    }
+
+    // Every-5-Minutes Continuation Check-In
+    function startFiveMinuteTimer() {
+      clearInterval(state.fiveMinIntervalId);
+      const fiveMinMs = 5 * 60 * 1000;
+      state.fiveMinIntervalId = setInterval(() => {
+        if (!state.streaming) return;
+        clearInterval(state.streamIntervalId);
+        state.streamIntervalId = null;
+        stopSpeechImmediately();
+        safeRemoveClass('five-minute-modal', 'hidden');
+        speakNow('Do you want to continue the lesson?');
+      }, fiveMinMs);
+    }
+
+    function confirmContinueLesson() {
+      safeAddClass('five-minute-modal', 'hidden');
+      state.streaming = true;
+      const msg = `Continuing ${state.topic || 'your lesson'} right away.`;
+      appendBoardCard('Resumed Lesson', msg);
+      speakNow(msg);
+      runContinuousBoardLoop();
+    }
+
+    // End Lesson cleanly and cut off voice immediately
+    function endLesson() {
+      state.streaming = false;
+      clearInterval(state.streamIntervalId);
+      clearInterval(state.fiveMinIntervalId);
+      clearInterval(state.loadingIntervalId);
+      state.streamIntervalId = null;
+      state.fiveMinIntervalId = null;
+      state.loadingIntervalId = null;
+
+      stopSpeechImmediately();
+      safeAddClass('five-minute-modal', 'hidden');
+      safeAddClass('loading-modal', 'hidden');
+
+      if (el('live-status-pill')) {
+        el('live-status-pill').textContent = 'Ended';
+        el('live-status-pill').className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 shrink-0';
+      }
+      appendBoardCard('Lesson Ended', 'Lesson ended. Enter any new topic whenever you are ready.');
+    }
+
+    // Marker Tools, Colors & Zoom
+    function setTool(toolName) {
+      state.tool = ['pointer', 'pen', 'eraser'].includes(toolName) ? toolName : 'pointer';
+      const ptr = el('btn-tool-pointer');
+      const pen = el('btn-tool-pen');
+      const ers = el('btn-tool-eraser');
+
+      if (ptr) {
+        ptr.className = state.tool === 'pointer'
+          ? 'px-2.5 py-1 rounded-full bg-slate-900 text-white text-xs font-extrabold flex items-center gap-1 transition'
+          : 'px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold flex items-center gap-1 transition';
+      }
+      if (pen) {
+        pen.className = state.tool === 'pen'
+          ? 'px-2.5 py-1 rounded-full bg-slate-900 text-white text-xs font-extrabold flex items-center gap-1 transition'
+          : 'px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold flex items-center gap-1 transition';
+      }
+      if (ers) {
+        ers.className = state.tool === 'eraser'
+          ? 'w-7 h-7 rounded-lg border border-slate-900 bg-slate-900 text-white flex items-center justify-center text-xs transition'
+          : 'w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-xs transition';
+      }
+    }
+
+    function setMarkerColor(hex) {
+      state.inkColor = hex || '#1e293b';
+      setTool('pen');
+      document.querySelectorAll('.ink-dot').forEach(dot => {
+        if (dot.getAttribute('data-ink') === state.inkColor) {
+          dot.classList.add('ring-2', 'ring-offset-1', 'ring-slate-900');
+        } else {
+          dot.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-900');
+        }
+      });
+    }
+
+    function adjustZoom(delta) {
+      state.zoom = Math.min(1.4, Math.max(0.7, +(state.zoom + delta).toFixed(2)));
+      const wrapper = el('board-zoom-wrapper');
+      if (wrapper) wrapper.style.transform = `scale(${state.zoom})`;
+      if (el('zoom-percent-label')) el('zoom-percent-label').textContent = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    // Smart Study Notes Helpers
+    function pinLatestToNotes() {
+      const editor = el('smart-notes-editor');
+      if (!editor) return;
+      const line = state.latestLineText || el('lesson-intro-body')?.textContent || '';
+      if (!line) return;
+      const formatted = `• ${line}\n`;
+      if (!editor.value.includes(formatted)) {
+        editor.value += formatted;
+      }
+    }
+
+    function generateAutoNotesSummary() {
+      const editor = el('smart-notes-editor');
+      if (!editor) return;
+      const topicTitle = state.topic || 'Study Session';
+      const lines = Array.from(state.writtenSet).slice(0, 8);
+      if (lines.length === 0) {
+        editor.value = `# ${topicTitle}\n• Start a lesson to automatically capture key board takeaways.\n`;
+        return;
+      }
+      editor.value = `# ${topicTitle} — Key Takeaways\n` + lines.map(l => `• ${l}`).join('\n') + '\n';
+    }
+
+    function copySmartNotes() {
+      const editor = el('smart-notes-editor');
+      if (!editor) return;
+      editor.select();
+      try {
+        document.execCommand('copy');
+        if (el('copy-notes-label')) {
+          el('copy-notes-label').textContent = 'Copied!';
+          setTimeout(() => {
+            if (el('copy-notes-label')) el('copy-notes-label').textContent = 'Copy';
+          }, 1400);
+        }
+      } catch (err) {
+        console.warn('Copy guard:', err);
+      }
+    }
+
+    function downloadMarkdownNotes() {
+      const content = el('smart-notes-editor')?.value || '# Free Board Study Notes\n';
+      const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'moo-mittens-study-notes.md';
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Optional API Key Modal
+    function openApiKeyModal() {
+      if (el('gemini-api-input')) el('gemini-api-input').value = state.geminiKey || '';
+      safeRemoveClass('api-modal', 'hidden');
+    }
+
+    function closeApiKeyModal() {
+      safeAddClass('api-modal', 'hidden');
+    }
+
+    function saveApiKey() {
+      const val = el('gemini-api-input')?.value?.trim() || '';
+      state.geminiKey = val;
+      try {
+        localStorage.setItem('fbst_gemini_api_key', val);
+      } catch (e) {}
+      if (el('api-status-pill')) {
+        el('api-status-pill').textContent = val ? 'Saved' : '$0 Free';
+      }
+      closeApiKeyModal();
+    }
+
+    function clearSavedApiKey() {
+      state.geminiKey = '';
+      if (el('gemini-api-input')) el('gemini-api-input').value = '';
+      try {
+        localStorage.removeItem('fbst_gemini_api_key');
+      } catch (e) {}
+      if (el('api-status-pill')) el('api-status-pill').textContent = '$0 Free';
+    }
+
+    // Responsive Sketch Pad Canvas & Auto-Diagram Drawing
+    let drawingActive = false;
+    let prevPoint = null;
+
+    function resizeSketchCanvas() {
+      const canvas = el('board-canvas');
+      if (!canvas || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const snapshot = document.createElement('canvas');
+      snapshot.width = canvas.width || 1;
+      snapshot.height = canvas.height || 1;
+      const sCtx = snapshot.getContext('2d');
+      if (sCtx && canvas.width > 0 && canvas.height > 0) {
+        sCtx.drawImage(canvas, 0, 0);
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.drawImage(snapshot, 0, 0, rect.width, rect.height);
+      }
+    }
+
+    function drawLineSegment(p1, p2, color, width, eraseMode = false) {
+      const canvas = el('board-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.save();
+      if (eraseMode) {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.lineWidth = width || 22;
+      } else {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = color || state.inkColor;
+        ctx.lineWidth = width || 2.6;
+      }
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function clearSketchPad() {
+      const canvas = el('board-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function autoSketchDiagram(seed) {
+      const canvas = el('board-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(260, rect.width || 560);
+      const h = Math.max(170, rect.height || 230);
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      const strokeColor = state.tutor === 'moo' ? '#d97706' : '#7c3aed';
+
+      const pts = [];
+      const steps = 32;
+      const pattern = seed % 3;
+
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        if (pattern === 0) {
+          const angle = t * Math.PI * 2;
+          pts.push({
+            x: cx + Math.cos(angle) * Math.min(w * 0.24, 105),
+            y: cy + Math.sin(angle) * Math.min(h * 0.28, 65)
+          });
+        } else if (pattern === 1) {
+          pts.push({
+            x: w * 0.16 + t * (w * 0.68),
+            y: cy - Math.sin(t * Math.PI * 2) * (h * 0.25)
+          });
+        } else {
+          const rx = Math.min(w * 0.28, 120);
+          pts.push({
+            x: cx - rx + t * (rx * 2),
+            y: cy + (i % 2 === 0 ? -24 : 24)
+          });
+        }
+      }
+
+      let idx = 0;
+      const pace = Math.max(14, Math.round(30 / state.speed));
+      const anim = setInterval(() => {
+        if (idx >= pts.length - 1) {
+          clearInterval(anim);
+          return;
+        }
+        drawLineSegment(pts[idx], pts[idx + 1], strokeColor, 2.5, false);
+        idx++;
+      }, pace);
+    }
+
+    function initCanvasPointerEvents() {
+      const canvas = el('board-canvas');
+      if (!canvas) return;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+        return { x: cx - rect.left, y: cy - rect.top };
+      };
+
+      const startDraw = (e) => {
+        if (state.tool === 'pointer') return;
+        drawingActive = true;
+        prevPoint = getPos(e);
+      };
+
+      const moveDraw = (e) => {
+        if (!drawingActive || !prevPoint || state.tool === 'pointer') return;
+        const curr = getPos(e);
+        drawLineSegment(prevPoint, curr, state.inkColor, state.tool === 'eraser' ? 22 : 2.8, state.tool === 'eraser');
+        prevPoint = curr;
+      };
+
+      const endDraw = () => {
+        drawingActive = false;
+        prevPoint = null;
+      };
+
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', moveDraw);
+      window.addEventListener('mouseup', endDraw);
+      canvas.addEventListener('touchstart', startDraw, { passive: true });
+      canvas.addEventListener('touchmove', moveDraw, { passive: true });
+      window.addEventListener('touchend', endDraw);
+    }
+
+    window.addEventListener('beforeprint', () => {
+      if (el('print-export-text')) {
+        el('print-export-text').textContent = el('smart-notes-editor')?.value || '';
+      }
+    });
+
+    window.addEventListener('resize', resizeSketchCanvas);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (el('card-avatar-moo')) el('card-avatar-moo').innerHTML = getMooAvatarSvg('w-16 h-16 sm:w-20 sm:h-20');
+      if (el('card-avatar-mittens')) el('card-avatar-mittens').innerHTML = getMittensAvatarSvg('w-16 h-16 sm:w-20 sm:h-20');
+      if (state.geminiKey && el('api-status-pill')) el('api-status-pill').textContent = 'Saved';
+
+      selectTutor('moo');
+      resizeSketchCanvas();
+      initCanvasPointerEvents();
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+    });
+  </script>
+</body>
+</html>
